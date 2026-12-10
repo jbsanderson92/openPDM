@@ -100,8 +100,8 @@ CAN_ID = (HI[i] << 3) | (LO[i] >> 5)
 | **`0x210`** | `$009F`–`$00A4` | BCM / CIM | Body comfort settings & **LHD/RHD layout flag (`b5[7]` = `$00A4.7`)** |
 | `0x160` | — | CIM | Powertrain, A/C & body coordination flags |
 | `0x108` | — | CIM | Bridged RPM & vehicle speed |
-| `0x101` | ISO-TP | Tester | Functional GMLAN diagnostic broadcast (`0x28`, `0x3E`, `0x20`) |
-| `0x090` | — | SLM / ISM | Ignition switch position state |
+| `0x101` | ISO-TP | Tester | Functional GMLAN diagnostic broadcast (`FE 01 28`, `FE 01 3E`, `FE 01 20`) |
+| `0x090` | — | ISM | Ignition Switch Module position state *(distinct from `726 SLM`)* |
 | **`0x060`** | — | CIM | **Master Ignition & Bus Sleep State** (`00 00` = Sleep) |
 
 ---
@@ -241,9 +241,9 @@ static inline void openpdm_on_rx(openpdm_t *p, uint16_t id,
         p->master_lockout = (d[1] & 0x01u) != 0u;
         uint8_t effective = (p->local_win_cmd != 0u) ? p->local_win_cmd : p->master_win_cmd;
         pdm_apply_window(effective);
-    } else if (id == 0x101u && dlc >= 2u) {
-        if (d[1] == 0x28u) p->comm_muted = true;
-        if (d[1] == 0x20u) p->comm_muted = false;
+    } else if (id == 0x101u && dlc >= 3u && (d[0] == 0xFEu || d[0] == 0xA0u) && (d[1] & 0xF0u) == 0x00u) {
+        if (d[2] == 0x28u) p->comm_muted = true;
+        if (d[2] == 0x20u) p->comm_muted = false;
     } else if (id == 0x248u && dlc >= 2u) {
         if (d[0] == 0x01u && d[1] == 0x3Eu) {
             const uint8_t ok[8] = { 0x01u, 0x7Eu, 0, 0, 0, 0, 0, 0 };
